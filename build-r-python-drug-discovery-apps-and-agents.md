@@ -919,6 +919,82 @@ Snowsight Workspaces でノートブックを対話的に実行した場合は�
 
 環境のクリーンアップが完了したら、以下の主なポイントと参考資料を確認してください。
 
+## 補足: Snowflake Notebook で R を手軽に使う（日本語版追記）
+
+> この章は日本語版独自の追記で、原文には含まれていません。
+
+本ガイドでは R を Snowpark Container Services 上で動かしていますが、探索的な分析やプロトタイピングであれば、コミュニティプロジェクトの [snowflake-notebook-multilang](https://github.com/Snowflake-Labs/snowflake-notebook-multilang) を使って、Snowflake Workspace Notebook 内で R を直接実行することもできます。R ランタイムとパッケージをインストールし、`%%R` マジックを登録するため、Python セルと R セルを同じノートブック内で併用できます（Scala/Java、Julia にも対応）。
+
+> **注意:** snowflake-notebook-multilang は Snowflake Labs のコミュニティプロジェクトであり、Snowflake の公式サポート対象ではありません。プロトタイピングや検証用途での利用を想定しています。
+
+**前提:** ノートブックのサービスに、外部アクセス統合（EAI。例: `ALLOW_ALL_INTEGRATION`）が付与されていること。
+
+### 1. ツールキットのインストール
+
+```python
+# multilang ツールキットのインストール
+%pip install git+https://github.com/Snowflake-Labs/snowflake-notebook-multilang.git
+```
+
+インストール後、カーネルの再起動を求められる場合があります。
+
+### 2. R ランタイムのインストールと `%%R` マジックの登録
+
+```python
+# R ランタイムをインストールし %%R マジックを登録
+import os
+from sfnb_multilang import install
+
+# 再実行時の install() はツールキットのバグで失敗するため、環境が既にあればスキップ
+if not os.path.exists("/root/micromamba/envs/workspace_env/bin/R"):
+    install(languages=["r"], apply_eai=False)
+
+from r_helpers import setup_r_environment
+setup_r_environment()
+```
+
+### 3. R で統計計算
+
+```r
+%%R
+x <- c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
+print(R.version.string)
+summary(x)
+```
+
+出力例:
+
+```
+[1] "R version 4.5.3 (2026-03-11)"
+   Min. 1st Qu.  Median    Mean 3rd Qu.    Max.
+   1.00    3.25    5.50    5.50    7.75   10.00
+```
+
+### 4. 乱数生成と t 検定
+
+```r
+%%R
+set.seed(42)
+df <- data.frame(g = rep(c("A", "B"), each = 50), v = c(rnorm(50, 0), rnorm(50, 1)))
+print(aggregate(v ~ g, data = df, FUN = mean))
+t.test(v ~ g, data = df)
+```
+
+出力例（抜粋）:
+
+```
+  g           v
+1 A -0.03567178
+2 B  1.10070141
+
+        Welch Two Sample t-test
+
+data:  v by g
+t = -5.4404, df = 93.647, p-value = 4.232e-07
+```
+
+`%%R -o <変数名>` で R の結果を Python 側に渡すこともできます。ノートブック上で R のモデルを試作し、本番運用では本ガイドのように Snowpark Container Services へ載せる、という使い分けが可能です。詳細はリポジトリの README を参照してください。
+
 ## まとめとリソース
 
 おめでとうございます！R ベースの創薬モデルを、探索的なラボのコードから Snowflake 上のガバナンスが効いたコンテナ化アプリケーションへと移行することに成功しました。再現可能な R パイプライン（`rcdk` による ECFP4 フィンガープリント、`ranger` による分位点ランダムフォレスト、Snowpark Container Services 上の R Plumber）に、Python によるデータキュレーション、Streamlit フロントエンド、6 つのツールを備えた MCP サーバー、Cortex Agent を組み合わせることで、ベンチの研究者や AI アシスタントがコードに触れることなく、解釈可能な予測をクエリできるようになりました。
