@@ -925,8 +925,6 @@ Snowsight Workspaces でノートブックを対話的に実行した場合は�
 
 本ガイドでは R を Snowpark Container Services 上で動かしていますが、探索的な分析やプロトタイピングであれば、コミュニティプロジェクトの [snowflake-notebook-multilang](https://github.com/Snowflake-Labs/snowflake-notebook-multilang) を使って、Snowflake Workspace Notebook 内で R を直接実行することもできます。R ランタイムとパッケージをインストールし、`%%R` マジックを登録するため、Python セルと R セルを同じノートブック内で併用できます（Scala/Java、Julia にも対応）。
 
-> **注意:** snowflake-notebook-multilang は Snowflake Labs のコミュニティプロジェクトであり、Snowflake の公式サポート対象ではありません。プロトタイピングや検証用途での利用を想定しています。
-
 **前提:** ノートブックのサービスに、外部アクセス統合（EAI。例: `ALLOW_ALL_INTEGRATION`）が付与されていること。
 
 ### 1. ツールキットのインストール
